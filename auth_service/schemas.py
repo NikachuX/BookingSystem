@@ -14,3 +14,10 @@ class UserResponse(BaseModel):
     email: str
     full_name: str
     role: str
+
+    class Config:
+        from_attributes = True
+
+class TokenResponse(BaseModel):
+    token: str
+    token_type: str

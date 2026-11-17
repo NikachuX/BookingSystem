@@ -6,3 +6,4 @@ alembic
 python-dotenv
 PyJWT
 argon2-cffi
+pydantic-settings

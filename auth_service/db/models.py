@@ -1,12 +1,8 @@
 from sqlalchemy import String, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
-from .database import Base
+from auth_service.db.database import Base
+from auth_service.enums import Role
 import uuid
-import enum
-
-class Role(enum.Enum):
-    employee = "employee"
-    admin = "admin"
 
 class User(Base):
     __tablename__ = "users"
