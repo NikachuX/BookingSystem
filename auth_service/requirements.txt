@@ -1,9 +1,0 @@
-fastapi
-uvicorn[standard]
-sqlalchemy[asyncio]
-asyncpg
-alembic
-python-dotenv
-PyJWT
-argon2-cffi
-pydantic-settings
