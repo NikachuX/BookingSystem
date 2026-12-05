@@ -1,0 +1,68 @@
+name: mesto-monolith
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql+asyncpg://mesto:${DB_PASSWORD:-mesto-demo-password}@db:5432/mesto
+  SECRET_KEY: ${SECRET_KEY:-local-demo-key-change-before-publishing-mesto-2026}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminDemo123!}
+  ADMIN_NAME: ${ADMIN_NAME:-Администратор}
+  DEMO_DATA: ${DEMO_DATA:-true}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+  SMTP_SSL: ${SMTP_SSL:-false}
+  MAIL_FROM: ${MAIL_FROM:-Место <meetings@example.com>}
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mesto
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mesto-demo-password}
+      POSTGRES_DB: mesto
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mesto -d mesto"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    image: mesto-monolith:local
+    build: .
+    environment: *app-environment
+    command: ["sh", "-c", "alembic upgrade head && python -m app.bootstrap"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    image: mesto-monolith:local
+    build: .
+    restart: unless-stopped
+    environment: *app-environment
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail-data:/data
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+volumes:
+  db-data:
+  mail-data:
